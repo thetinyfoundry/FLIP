@@ -13,7 +13,7 @@
 
 ![FLIP conversion wheel](docs/assets/wheel.png)
 
-[Demo video](docs/assets/flip-demo.mp4) · [Release notes](https://github.com/thetinyfoundry/FLIP/releases/tag/v1.0.2) · [Changelog](CHANGELOG.md) · [Windows guide](docs/WINDOWS-INSTALL.md) · [Privacy](PRIVACY.md)
+[Demo video](docs/assets/flip-demo.mp4) · [Release notes](https://github.com/thetinyfoundry/FLIP/releases/tag/v1.0.2) · [Changelog](CHANGELOG.md) · [Windows guide](docs/WINDOWS-INSTALL.md) · [macOS guide](docs/MACOS-INSTALL.md) · [Privacy](PRIVACY.md)
 
 ## Install
 

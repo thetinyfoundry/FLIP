@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>FLIP uses Finder Automation to inspect selected files, move replaced originals to Trash when enabled, and reveal converted files.</string>
+	<key>NSInputMonitoringUsageDescription</key>
+	<string>FLIP uses Input Monitoring to detect your configured drag trigger key, clipboard shortcut, and mouse button while dragging files from Finder.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.thetinyfoundry.flip</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>flip</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+		</dict>
+	</array>
+</dict>
+</plist>

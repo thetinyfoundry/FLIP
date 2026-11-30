@@ -1,0 +1,299 @@
+/* =========================================================================
+   Radial Wheel Overlay (600x600 transparent canvas, 420x420 core disc)
+   ========================================================================= */
+
+.wheel-root {
+  position: relative;
+  width: 600px;
+  height: 600px;
+  background: transparent;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wheel-root.is-drag .wheel-bottom-bar,
+.wheel-root.is-drag .wheel-face-pill {
+  pointer-events: none;
+}
+
+.wheel-stage {
+  position: relative;
+  width: 600px;
+  height: 600px;
+  transform-origin: 300px 300px;
+  will-change: transform, opacity;
+}
+
+.wheel-stage.idle-bg::before {
+  content: "";
+  position: absolute;
+  left: 90px;
+  top: 90px;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.wheel-svg {
+  position: absolute;
+  inset: 0;
+  width: 600px;
+  height: 600px;
+  overflow: visible;
+  display: block;
+}
+
+@keyframes wheel-bloom {
+  from {
+    opacity: 0.25;
+    transform: scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.wheel-stage.bloom-in {
+  animation: wheel-bloom 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes wheel-slice-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.wheel-slice {
+  cursor: pointer;
+}
+
+.wheel-slice path {
+  transition: fill 65ms ease-out, stroke 65ms ease-out;
+}
+
+.wheel-slice.stagger-in {
+  animation: wheel-slice-in 0.14s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-stage.bloom-in,
+  .wheel-slice.stagger-in {
+    animation: none;
+  }
+}
+
+.wheel-slice-label {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  fill: #f3f4f6;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+}
+
+.wheel-slice.active .wheel-slice-label {
+  fill: #121318;
+}
+
+.wheel-slice-badge {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  fill: #fbbf24;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.wheel-slice.active .wheel-slice-badge {
+  fill: #121318;
+}
+
+.wheel-center-overlay {
+  position: absolute;
+  left: 244px;
+  top: 244px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  pointer-events: none;
+}
+
+.wheel-center-overlay.has-face-pill {
+  padding-bottom: 20px;
+}
+
+.wheel-center-ext {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: #f3f4f6;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wheel-center-meta {
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: #9ca3af;
+  margin-top: 2px;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wheel-center-idle-hint {
+  font-size: 11px;
+  line-height: 1.28;
+  font-weight: 600;
+  color: #d1d5db;
+  max-width: 90px;
+  white-space: normal;
+}
+
+.wheel-center-badge {
+  margin-top: 3px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  background: rgba(255, 122, 24, 0.2);
+  color: #ff9a4d;
+  border: 1px solid rgba(255, 122, 24, 0.4);
+}
+
+.wheel-face-pill {
+  position: absolute;
+  left: 50%;
+  top: 342px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(18, 19, 24, 0.94);
+  border: 1px solid rgba(255, 122, 24, 0.45);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  z-index: 15;
+}
+
+.wheel-face-btn {
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.wheel-face-btn.active {
+  background: var(--accent);
+  color: #121318;
+}
+
+.wheel-mixed-bar {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(20, 22, 29, 0.94);
+  border: 1px solid #303546;
+  max-width: 560px;
+  overflow-x: auto;
+  z-index: 14;
+}
+
+.wheel-bottom-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 14;
+}
+
+.wheel-mixed-bar,
+.wheel-bottom-bar {
+  transition: opacity 0.1s ease;
+}
+
+.wheel-bar-dodged {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.wheel-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #34394a;
+  background: rgba(22, 24, 32, 0.94);
+  color: #e5e7eb;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+.wheel-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.wheel-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #121318;
+}
+
+/* =========================================================================
+   Floating Gaze Accessibility Orb (84x84 transparent window)
+   ========================================================================= */
+
+.gaze-orb-wrap {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  cursor: grab;
+}
+
+.gaze-orb-wrap:active {
+  cursor: grabbing;
+}
+
+.gaze-orb-svg {
+  width: 76px;
+  height: 76px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}

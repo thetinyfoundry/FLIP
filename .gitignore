@@ -24,3 +24,11 @@ dist/
 *.p12
 .vs/
 .idea/
+.DS_Store
+
+# macOS / Tauri port build artifacts
+src/Flip.MacOS/node_modules/
+src/Flip.MacOS/dist/
+src/Flip.MacOS/src-tauri/target/
+src/Flip.MacOS/native-bridge/.build/
+src/Flip.MacOS/native-bridge/out/

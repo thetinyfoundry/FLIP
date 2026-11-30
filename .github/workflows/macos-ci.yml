@@ -1,0 +1,60 @@
+name: macOS build
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node & pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: src/Flip.MacOS/pnpm-lock.yaml
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Privacy & forbidden file check
+        shell: pwsh
+        run: ./scripts/Audit-Repository.ps1
+
+      - name: Build & test Swift native bridge
+        run: |
+          ./src/Flip.MacOS/native-bridge/build.sh
+          ./src/Flip.MacOS/native-bridge/test.sh
+
+      - name: Frontend typecheck, build & unit tests
+        run: |
+          pnpm --dir src/Flip.MacOS install --frozen-lockfile
+          pnpm --dir src/Flip.MacOS exec tsc --noEmit
+          pnpm --dir src/Flip.MacOS run build
+          pnpm --dir src/Flip.MacOS run test
+
+      - name: Rust clippy & test suite
+        run: |
+          cargo clippy --manifest-path src/Flip.MacOS/src-tauri/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path src/Flip.MacOS/src-tauri/Cargo.toml --all-targets
+
+      - name: CLI --test-input smoke verification
+        run: |
+          cargo run --manifest-path src/Flip.MacOS/src-tauri/Cargo.toml -- --test-input
+          cargo run --manifest-path src/Flip.MacOS/src-tauri/Cargo.toml -- --test-conversions

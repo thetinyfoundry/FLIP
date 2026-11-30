@@ -1,0 +1,27 @@
+{
+  "name": "flip-macos",
+  "version": "1.0.1",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "scripts": {
+    "dev": "vite",
+    "bridge:build": "./native-bridge/build.sh",
+    "dev:macos": "pkill -x flip || true; pkill -x flip-macos-bridge || true; ./native-bridge/build.sh && tauri dev",
+    "start:release": "pkill -x flip || true; pkill -x flip-macos-bridge || true; ./native-bridge/build.sh && pnpm run build && cargo run --manifest-path src-tauri/Cargo.toml --release",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.3.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.3.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}

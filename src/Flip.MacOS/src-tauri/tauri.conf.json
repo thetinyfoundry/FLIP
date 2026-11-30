@@ -1,0 +1,108 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FLIP",
+  "version": "1.0.1",
+  "identifier": "com.thetinyfoundry.flip",
+  "build": {
+    "beforeDevCommand": "pnpm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "wheel",
+        "title": "FLIP",
+        "url": "index.html#wheel",
+        "width": 600,
+        "height": 600,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "resizable": false,
+        "visible": false,
+        "focus": false,
+        "focusable": false,
+        "visibleOnAllWorkspaces": true
+      },
+      {
+        "label": "hub",
+        "title": "FLIP v1.0.1",
+        "url": "index.html#hub",
+        "width": 980,
+        "height": 680,
+        "minWidth": 860,
+        "minHeight": 580,
+        "resizable": true,
+        "visible": false,
+        "transparent": false
+      },
+      {
+        "label": "preview",
+        "title": "FLIP QuickLook",
+        "url": "index.html#preview",
+        "width": 920,
+        "height": 660,
+        "minWidth": 740,
+        "minHeight": 520,
+        "resizable": true,
+        "visible": false,
+        "transparent": false
+      },
+      {
+        "label": "welcome",
+        "title": "FLIP · Welcome",
+        "url": "index.html#welcome",
+        "width": 680,
+        "height": 450,
+        "resizable": false,
+        "visible": false,
+        "transparent": false
+      },
+      {
+        "label": "gaze",
+        "title": "FLIP Gaze Orb",
+        "url": "index.html#gaze",
+        "width": 84,
+        "height": 84,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "shadow": false,
+        "resizable": false,
+        "visible": false,
+        "focus": false,
+        "focusable": false,
+        "visibleOnAllWorkspaces": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "resources/flip-tick.wav": "resources/flip-tick.wav",
+      "resources/flip-error.wav": "resources/flip-error.wav",
+      "resources/flip-success.wav": "resources/flip-success.wav",
+      "../native-bridge/out/flip-macos-bridge": "flip-macos-bridge"
+    },
+    "macOS": {
+      "minimumSystemVersion": "15.0"
+    }
+  }
+}

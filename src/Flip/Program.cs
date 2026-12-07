@@ -29,6 +29,7 @@ internal static class Program
         store.SettingsChanged += SyncDragButtonPreference;
         SyncDragButtonPreference(store, EventArgs.Empty);
         _ = Task.Run(() => CliResolver.AutoDetectAndPersistEngines(store));
+        _ = Task.Run(() => FlipPreviewService.SweepStalePreviews(FlipPreviewService.PreviewRoot));
     }
 
     internal static void SyncDragButtonPreference(object? sender, EventArgs _)

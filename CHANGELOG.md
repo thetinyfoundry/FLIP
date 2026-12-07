@@ -4,6 +4,14 @@ Notable changes to **FLIP**. Versions before 1.0.0 were distributed only on GitH
 
 ---
 
+## [1.0.4] - 2026-12-08
+
+### Fixed
+- **QuickLook copies left in the temporary folder.** QuickLook works on a copy of the file in `%TEMP%\FLIP\Preview` and deletes it when you close the preview. If FLIP was closed abnormally (crash, End task, power loss), the copy stayed there. Each preview folder now records which FLIP process owns it, and at the next start FLIP removes the folders of processes that are no longer running. Folders still in use are never touched.
+- **Archive test with the evidence folder under `%TEMP%`.** The folder-archive check no longer depends on where test evidence is written.
+
+Reported and fixed by [@mscucciari](https://github.com/mscucciari) in [#10](https://github.com/thetinyfoundry/FLIP/issues/10) and [#11](https://github.com/thetinyfoundry/FLIP/issues/11). Thank you!
+
 ## [1.0.3] - 2026-12-01
 
 ### Security

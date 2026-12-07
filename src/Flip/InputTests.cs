@@ -242,6 +242,7 @@ internal static class InputTests
         RegressionTests.Check(checks);
         CheckScenarioMatrix(checks);
         CheckLocalization(checks);
+        CheckPreviewSweep(checks);
         CheckDocxDocumentFidelityAndPdfA(checks);
         File.WriteAllText(Path.Combine(Evidence.DirectoryPath, "input-tests.json"),
             JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, passed = checks.Count(c => c.Value), failed = checks.Count(c => !c.Value), checks }, new JsonSerializerOptions { WriteIndented = true }));
@@ -437,7 +438,9 @@ internal static class InputTests
 
     static void CheckArchiveOutputs(Dictionary<string, bool> checks)
     {
-        string root = Path.Combine(Evidence.DirectoryPath, "archive-" + Guid.NewGuid().ToString("N"));
+        // Non sotto %TEMP%: un archivio accanto a una cartella temporanea viene reindirizzato in Download
+        // (IsTransientStagingDirectory), quindi il test dipendeva dal percorso di --evidence. Correzione di mscucciari (#10).
+        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Flip", "tests", "archive-" + Guid.NewGuid().ToString("N"));
         string folder = Path.Combine(root, "Cartella");
         try
         {
@@ -3038,6 +3041,38 @@ internal static class InputTests
             w.BaseStream.Position = start;
             w.Write(checked((uint)endPos));
             w.BaseStream.Position = endPos;
+        }
+    }
+
+    /// Le cartelle di anteprima di processi FLIP chiusi in modo anomalo vanno rimosse; quelle di un processo attivo no.
+    /// Test di mscucciari (#11).
+    private static void CheckPreviewSweep(Dictionary<string, bool> checks)
+    {
+        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Flip", "tests", "preview-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string orphan = Directory.CreateDirectory(Path.Combine(root, "orphan")).FullName;
+            File.WriteAllText(Path.Combine(orphan, "copy.txt"), "orphan");
+            File.WriteAllText(Path.Combine(orphan, "owner.pid"), "2147483646");
+
+            string own = Directory.CreateDirectory(Path.Combine(root, "own")).FullName;
+            File.WriteAllText(Path.Combine(own, "copy.txt"), "own");
+            File.WriteAllText(Path.Combine(own, "owner.pid"), Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+
+            string freshNoOwner = Directory.CreateDirectory(Path.Combine(root, "fresh")).FullName;
+            string oldNoOwner = Directory.CreateDirectory(Path.Combine(root, "old")).FullName;
+            Directory.SetLastWriteTimeUtc(oldNoOwner, DateTime.UtcNow - TimeSpan.FromHours(2));
+
+            FlipPreviewService.SweepStalePreviews(root);
+
+            checks["preview_sweep_removes_dead_owner"] = !Directory.Exists(orphan);
+            checks["preview_sweep_keeps_running_owner"] = Directory.Exists(own);
+            checks["preview_sweep_keeps_fresh_unowned"] = Directory.Exists(freshNoOwner);
+            checks["preview_sweep_removes_old_unowned"] = !Directory.Exists(oldNoOwner);
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 

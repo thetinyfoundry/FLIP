@@ -119,6 +119,72 @@ internal static class FlipPreviewService
 
     internal static string PreviewRoot => Path.Combine(Path.GetTempPath(), "FLIP", "Preview");
 
+    private const string OwnerFileName = "owner.pid";
+
+    /// <summary>
+    /// Crea una cartella di anteprima che ricorda quale processo FLIP la usa, così un avvio successivo la distingue dalle orfane.
+    /// Proposta di mscucciari (#11).
+    /// </summary>
+    internal static string CreatePreviewDirectory()
+    {
+        string directory = Path.Combine(PreviewRoot, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(Path.Combine(directory, OwnerFileName), Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
+        return directory;
+    }
+
+    /// <summary>
+    /// Elimina le cartelle di anteprima lasciate da processi FLIP non più attivi (crash, chiusura forzata, PC spento):
+    /// contengono copie dei file dell'utente. Una cartella senza proprietario resta un'ora, nel caso appartenga a una versione
+    /// precedente ancora aperta. Nel dubbio la cartella resta.
+    /// </summary>
+    internal static void SweepStalePreviews(string root)
+    {
+        IEnumerable<string> directories;
+        try
+        {
+            if (!Directory.Exists(root)) return;
+            directories = Directory.EnumerateDirectories(root).ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Evidence.Log("preview.sweep.failed", ex.Message);
+            return;
+        }
+        foreach (string directory in directories)
+        {
+            try
+            {
+                if (IsInUse(directory)) continue;
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Evidence.Log("preview.sweep.failed", ex.Message);
+            }
+        }
+    }
+
+    private static bool IsInUse(string directory)
+    {
+        string owner = Path.Combine(directory, OwnerFileName);
+        if (!File.Exists(owner))
+            return DateTime.UtcNow - Directory.GetLastWriteTimeUtc(directory) < TimeSpan.FromHours(1);
+        if (!int.TryParse(File.ReadAllText(owner).Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int pid)) return false;
+        if (pid == Environment.ProcessId) return true;
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            return !process.HasExited && string.Equals(process.ProcessName, "Flip", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (ArgumentException) { return false; } // nessun processo con quel PID
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // Processo non leggibile, per esempio un FLIP avviato come amministratore: meglio non toccare la sua cartella.
+            return true;
+        }
+    }
+
     /// <summary>
     /// Strumento usato da Spazio o dal pulsante 👁 ANTEPRIMA:
     /// 3D → Turntable/Viewport istantaneo, immagine → Palette #HEX, audio → Onda Sonora,
@@ -148,8 +214,7 @@ internal static class FlipPreviewService
 
         string source = Path.GetFullPath(context.InputFilePaths[0]);
         var saveSettings = context.Settings.CreateSnapshot();
-        string directory = Path.Combine(PreviewRoot, Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
+        string directory = CreatePreviewDirectory();
         var watch = Stopwatch.StartNew();
 
         try

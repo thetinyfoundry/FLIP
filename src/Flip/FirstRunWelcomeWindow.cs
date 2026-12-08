@@ -179,23 +179,8 @@ internal sealed class FirstRunWelcomeWindow : Window
             }
         };
 
-        var badge = new Border
-        {
-            Width = 30,
-            Height = 30,
-            CornerRadius = new CornerRadius(8),
-            Background = Accent,
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
-            {
-                Text = "F",
-                FontSize = 17,
-                FontWeight = FontWeights.Black,
-                Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            }
-        };
+        var badge = BrandMark.Create(30);
+        badge.VerticalAlignment = VerticalAlignment.Center;
         header.Children.Add(badge);
 
         var titleStack = new StackPanel { Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };

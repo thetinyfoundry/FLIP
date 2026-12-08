@@ -331,19 +331,10 @@ internal sealed class GazeOrbWindow : Window
         };
         canvas.Children.Add(_progressArc);
 
-        var logo = new TextBlock
-        {
-            Text = "F",
-            Width = OrbSize,
-            TextAlignment = TextAlignment.Center,
-            FontFamily = new FontFamily("Segoe UI"),
-            FontWeight = FontWeights.Black,
-            FontSize = 25,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x18)),
-            IsHitTestVisible = false
-        };
-        Canvas.SetLeft(logo, 0);
-        Canvas.SetTop(logo, 13);
+        const double logoSize = 28;
+        var logo = BrandMark.Create(logoSize);
+        Canvas.SetLeft(logo, (OrbSize - logoSize) / 2);
+        Canvas.SetTop(logo, (OrbSize - logoSize) / 2);
         canvas.Children.Add(logo);
 
         Content = canvas;

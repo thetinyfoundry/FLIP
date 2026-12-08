@@ -1333,23 +1333,8 @@ internal sealed class FlipPreviewWindow : Window
             try { DragMove(); } catch (InvalidOperationException) { }
         };
 
-        var badge = new Border
-        {
-            Background = Accent,
-            CornerRadius = new CornerRadius(8),
-            Width = 38,
-            Height = 38,
-            VerticalAlignment = VerticalAlignment.Top,
-            Child = new TextBlock
-            {
-                Text = "F",
-                FontWeight = FontWeights.Black,
-                FontSize = 20,
-                Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
-            }
-        };
+        var badge = BrandMark.Create(38);
+        badge.VerticalAlignment = VerticalAlignment.Top;
         Grid.SetColumn(badge, 0);
         grid.Children.Add(badge);
 

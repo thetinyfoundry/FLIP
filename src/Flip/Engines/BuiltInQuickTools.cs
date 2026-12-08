@@ -2066,7 +2066,7 @@ public sealed class PaletteQuickTool : IQuickTool
 
 /// <summary>
 /// Rimuove i metadati EXIF, GPS, XMP, fotocamera, autore e commenti da immagini e PDF.
-/// JPEG e WebP vengono copiati senza ricodifica; il PDF viene riletto e, se resta qualcosa, non viene consegnato.
+/// JPEG, WebP e PNG vengono copiati senza ricodifica; il PDF viene riletto e, se resta qualcosa, non viene consegnato.
 /// </summary>
 public sealed class PrivacyCleanQuickTool : IQuickTool
 {
@@ -2166,11 +2166,12 @@ public sealed class PrivacyCleanQuickTool : IQuickTool
             "This PDF has metadata FLIP cannot fully remove: no file was created."));
     }
 
-    /// <summary>JPEG e WebP: copia senza ricodifica, qualità identica. Null se il formato o il file non lo consentono.</summary>
+    /// <summary>JPEG, WebP e PNG: copia senza ricodifica, qualità identica. Null se il formato o il file non lo consentono.</summary>
     private static byte[]? StripWithoutReencoding(string inputPath, string ext) => ext switch
     {
         "jpg" or "jpeg" => ImageMetadataScrub.StripJpeg(File.ReadAllBytes(inputPath)),
         "webp" => ImageMetadataScrub.StripWebp(File.ReadAllBytes(inputPath)),
+        "png" => ImageMetadataScrub.StripPng(File.ReadAllBytes(inputPath)),
         _ => null,
     };
 }

@@ -72,7 +72,8 @@ internal static class ImageMetadataScrub
     }
 
     /// <summary>
-    /// Copia un WebP togliendo i blocchi EXIF e XMP e i relativi flag. I dati VP8/VP8L restano identici.
+    /// Copia un WebP tenendo solo i blocchi dell'immagine (VP8/VP8L, trasparenza, animazione, profilo colore), identici.
+    /// EXIF, XMP, Content Credentials e blocchi sconosciuti spariscono, insieme ai flag EXIF/XMP.
     /// Restituisce null se il file non è un WebP leggibile o se l'orientamento dipende dall'EXIF.
     /// </summary>
     internal static byte[]? StripWebp(byte[] src)
@@ -90,7 +91,8 @@ internal static class ImageMetadataScrub
             long end = pos + 8 + size + (size & 1);
             if (end > src.Length && pos + 8 + size == src.Length) end = src.Length; // padding finale mancante
             if (end > src.Length) return null;
-            if (id is not ("EXIF" or "XMP "))
+            // Solo i blocchi che servono a mostrare l'immagine: EXIF, XMP, Content Credentials (C2PA) e ogni blocco sconosciuto spariscono.
+            if (id is "VP8 " or "VP8L" or "VP8X" or "ALPH" or "ANIM" or "ANMF" or "ICCP")
             {
                 long start = kept.Position;
                 kept.Write(src, pos, (int)(end - pos));
@@ -107,6 +109,43 @@ internal static class ImageMetadataScrub
 
         byte[] result = kept.ToArray();
         BitConverter.TryWriteBytes(result.AsSpan(4, 4), (uint)(result.Length - 8));
+        return Probe(result, out int w, out int h, out _) && w == width && h == height ? result : null;
+    }
+
+    /// <summary>Blocchi PNG che servono a mostrare l'immagine com'è: pixel, palette, trasparenza, colore, densità, animazione.</summary>
+    private static readonly HashSet<string> PngDisplayChunks = new(StringComparer.Ordinal)
+    {
+        "IHDR", "PLTE", "IDAT", "IEND", "tRNS", "gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "pHYs", "cICP", "mDCV", "cLLI", "acTL", "fcTL", "fdAT",
+    };
+
+    /// <summary>
+    /// Copia un PNG tenendo solo i blocchi dell'immagine, identici byte per byte: testi, EXIF, XMP, date,
+    /// Content Credentials (C2PA) e blocchi sconosciuti spariscono. Senza ricodifica il file non cresce e non cambia formato colore.
+    /// Restituisce null se il file non è un PNG leggibile o se l'orientamento dipende dall'EXIF.
+    /// </summary>
+    internal static byte[]? StripPng(byte[] src)
+    {
+        ReadOnlySpan<byte> signature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        if (src.Length < 33 || !src.AsSpan(0, 8).SequenceEqual(signature)) return null;
+        if (!Probe(src, out int width, out int height, out SKEncodedOrigin origin) || origin != SKEncodedOrigin.TopLeft) return null;
+
+        using var kept = new MemoryStream(src.Length);
+        kept.Write(signature);
+        int pos = 8;
+        bool ended = false;
+        while (pos + 12 <= src.Length)
+        {
+            long length = ((long)src[pos] << 24) | ((long)src[pos + 1] << 16) | ((long)src[pos + 2] << 8) | src[pos + 3];
+            long end = pos + 12 + length;
+            if (end > src.Length) return null;
+            string id = Encoding.ASCII.GetString(src, pos + 4, 4);
+            if (PngDisplayChunks.Contains(id)) kept.Write(src, pos, (int)(end - pos));
+            pos = (int)end;
+            if (id == "IEND") { ended = true; break; }
+        }
+        if (!ended) return null; // tutto ciò che segue IEND resta fuori
+
+        byte[] result = kept.ToArray();
         return Probe(result, out int w, out int h, out _) && w == width && h == height ? result : null;
     }
 

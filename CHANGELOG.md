@@ -6,6 +6,12 @@ Notable changes to **FLIP**. Versions before 1.0.0 were distributed only on GitH
 
 ## [1.0.4] - 2026-12-08
 
+### Changed
+- **New logo.** FLIP has a new icon: an orange rounded square with a white F. It appears on the program, the tray, shortcuts, the context menu, the Microsoft Store tiles and inside the app.
+
+### Security
+- **Strip Metadata on WebP and PNG.** WebP files keep only the image data, so Content Credentials (C2PA) and any unknown block are removed too, not only EXIF and XMP. PNG files are now cleaned without re-encoding: text, EXIF, dates and Content Credentials are removed, the pixels stay identical byte for byte, and the file no longer grows or changes colour format.
+
 ### Fixed
 - **QuickLook copies left in the temporary folder.** QuickLook works on a copy of the file in `%TEMP%\FLIP\Preview` and deletes it when you close the preview. If FLIP was closed abnormally (crash, End task, power loss), the copy stayed there. Each preview folder now records which FLIP process owns it, and at the next start FLIP removes the folders of processes that are no longer running. Folders still in use are never touched.
 - **Archive test with the evidence folder under `%TEMP%`.** The folder-archive check no longer depends on where test evidence is written.

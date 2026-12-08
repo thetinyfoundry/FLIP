@@ -274,24 +274,13 @@ public static class HubUi
 
     private static readonly Lazy<Style> ComboBoxStyle = new(() => (Style)DarkControls.Value["HubComboBox"]);
 
-    /// <summary>Crea il badge iconico arancione FLIP (28x28, bordi arrotondati, 'F' bianca in grassetto).</summary>
-    public static Border CreateBrandBadge() => new()
+    /// <summary>Il logo FLIP (28x28) per la barra del titolo dell'Hub.</summary>
+    public static FrameworkElement CreateBrandBadge()
     {
-        Width = 28,
-        Height = 28,
-        CornerRadius = new CornerRadius(7),
-        Background = Accent,
-        VerticalAlignment = VerticalAlignment.Center,
-        Child = new TextBlock
-        {
-            Text = "F",
-            FontSize = 16,
-            FontWeight = FontWeights.Bold,
-            Foreground = Brushes.White,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        }
-    };
+        var logo = BrandMark.Create(28);
+        logo.VerticalAlignment = VerticalAlignment.Center;
+        return logo;
+    }
 
     public static Border CreateCard(string? title = null, string? subtitle = null)
     {

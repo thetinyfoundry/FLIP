@@ -43,6 +43,8 @@ internal static class RegressionTests
                 ("clean_jpg_drops_exif_keeps_scan_data", CleanJpeg),
                 ("clean_jpg_keeps_rotation_drops_appended_images", CleanJpegRotated),
                 ("clean_webp_drops_exif_without_reencoding", CleanWebp),
+                ("clean_webp_drops_content_credentials", CleanWebpCredentials),
+                ("clean_png_drops_text_and_credentials_without_reencoding", CleanPng),
                 ("ico_keeps_aspect_ratio", IconRatio),
                 ("semitransparent_pixels_not_darkened", Transparency),
                 ("tar_global_pax_header_accepted", TarGlobalHeader),
@@ -366,6 +368,59 @@ internal static class RegressionTests
         byte[] output = File.ReadAllBytes(RunTool(new PrivacyCleanQuickTool(), work, source));
         return !Encoding.Latin1.GetString(output).Contains("SECRET") && output.AsSpan(12).SequenceEqual(webp.AsSpan(12)) &&
             BitConverter.ToUInt32(output, 4) == output.Length - 8;
+    }
+
+    /// WebP con Content Credentials (blocco C2PA) e un blocco sconosciuto: restano solo i dati dell'immagine.
+    private static bool CleanWebpCredentials(string work)
+    {
+        using var bitmap = Pattern();
+        byte[] webp = bitmap.Encode(SKEncodedImageFormat.Webp, 80).ToArray();
+        byte[] Chunk(string id, string payload)
+        {
+            byte[] body = Latin(payload);
+            return [.. Latin(id), .. BitConverter.GetBytes((uint)body.Length), .. body, .. (body.Length % 2 == 1 ? new byte[] { 0 } : [])];
+        }
+        byte[] tagged = [.. webp, .. Chunk("C2PA", "jumbc2paCREDSECRET"), .. Chunk("ABCD", "UNKNOWNSECRET")];
+        BitConverter.TryWriteBytes(tagged.AsSpan(4, 4), (uint)(tagged.Length - 8));
+        string source = Path.Combine(work, "credenziali.webp");
+        File.WriteAllBytes(source, tagged);
+        byte[] output = File.ReadAllBytes(RunTool(new PrivacyCleanQuickTool(), work, source));
+        return !Encoding.Latin1.GetString(output).Contains("SECRET") && output.AsSpan(12).SequenceEqual(webp.AsSpan(12));
+    }
+
+    /// PNG con testi, EXIF, Content Credentials e dati dopo la fine: i blocchi dell'immagine restano identici,
+    /// il formato colore non cambia e il file non cresce.
+    private static bool CleanPng(string work)
+    {
+        using var bitmap = Pattern();
+        byte[] png = bitmap.Encode(SKEncodedImageFormat.Png, 100).ToArray();
+        byte[] Chunk(string id, string payload)
+        {
+            byte[] typeAndData = [.. Latin(id), .. Latin(payload)];
+            uint crc = Crc32(typeAndData);
+            int length = typeAndData.Length - 4;
+            return [(byte)(length >> 24), (byte)(length >> 16), (byte)(length >> 8), (byte)length, .. typeAndData, (byte)(crc >> 24), (byte)(crc >> 16), (byte)(crc >> 8), (byte)crc];
+        }
+        int afterHeader = 8 + 25; // firma + IHDR
+        byte[] tagged = [.. png[..afterHeader], .. Chunk("tEXt", "Author\0TEXTSECRET"), .. Chunk("eXIf", "MM\0*EXIFSECRET"),
+            .. Chunk("caBX", "jumbc2paCREDSECRET"), .. Chunk("tIME", "\x07\xEA\x0C\x08\x0C\x00\x00"), .. png[afterHeader..], .. Latin("TRAILERSECRET")];
+        string source = Path.Combine(work, "credenziali.png");
+        File.WriteAllBytes(source, tagged);
+        byte[] output = File.ReadAllBytes(RunTool(new PrivacyCleanQuickTool(), work, source));
+        using var decoded = SKBitmap.Decode(output);
+        return !Encoding.Latin1.GetString(output).Contains("SECRET") && !Encoding.Latin1.GetString(output).Contains("tIME") &&
+            output.AsSpan().SequenceEqual(png) && decoded is not null && decoded.Width == 64 && decoded.Height == 32;
+    }
+
+    private static uint Crc32(ReadOnlySpan<byte> data)
+    {
+        uint crc = 0xFFFFFFFF;
+        foreach (byte b in data)
+        {
+            crc ^= b;
+            for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? 0xEDB88320 ^ (crc >> 1) : crc >> 1;
+        }
+        return ~crc;
     }
 
     private static SKBitmap Pattern()

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">
+  <title>FLIP Shift</title>
+  <rect width="100" height="100" rx="23" fill="#FF7D1B"/>
+  <path fill="#FFFFFF" transform="translate(5 3)" d="M20 20H82L65 37H20Z M20 44H65L48 61H38V81H20Z"/>
+</svg>

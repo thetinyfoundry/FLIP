@@ -64,7 +64,12 @@ if (!(Test-Path -LiteralPath $dllPath -PathType Leaf)) { throw 'Flip.dll mancant
 $dllBytes = [IO.File]::ReadAllBytes($dllPath)
 $dllUtf8 = [Text.Encoding]::UTF8.GetString($dllBytes)
 $dllUtf16 = [Text.Encoding]::Unicode.GetString($dllBytes)
-$forbiddenPatterns = @('\bDictum\b','\bComfyUI\b','\bWisper\b','\bFilee\b','C:\\Users\\','E:\\')
+$forbiddenPatterns = @('C:\\Users\\','E:\\')
+# Parole private aggiuntive, una per riga, in un file locale che non viene pubblicato.
+$privatePatterns = Join-Path $root '_local\private-patterns.txt'
+if (Test-Path -LiteralPath $privatePatterns) {
+    $forbiddenPatterns += @(Get-Content -LiteralPath $privatePatterns -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.StartsWith('#') })
+}
 foreach ($pat in $forbiddenPatterns) {
     if ($dllUtf8 -match $pat -or $dllUtf16 -match $pat) {
         throw ("Audit privacy fallito su Flip.dll: trovata occorrenza di '$pat'.")

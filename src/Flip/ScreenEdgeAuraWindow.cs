@@ -11,7 +11,7 @@ using System.Windows.Threading;
 namespace Flip;
 
 /// <summary>
-/// Aura luminosa arancione FLIP lungo i bordi interni del monitor attivo (stile "AI agent / computer use").
+/// Aura luminosa arancione FLIP lungo i bordi interni del monitor attivo, mentre la ruota è aperta o una conversione è in corso.
 /// Overlay full-screen trasparente, click-through al 100% e mai attivabile: i clic passano sempre alle finestre sottostanti.
 /// </summary>
 internal sealed class ScreenEdgeAuraWindow : Window

@@ -212,13 +212,53 @@ public static class OutputPathAllocator
                     }
                 }
 
-                for (int i = 0; i < pending.Count; i++)
+                var backups = new string?[pending.Count];
+                try
                 {
-                    token.ThrowIfCancellationRequested();
-                    var (temporary, bytes) = pending[i];
-                    string finalPath = leases[i].Path;
-                    File.Move(temporary, finalPath, overwrite: batch.ConflictPolicy == ConflictPolicy.Overwrite);
-                    published.Add(new(finalPath, bytes));
+                    for (int i = 0; i < pending.Count; i++)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        var (temporary, bytes) = pending[i];
+                        string finalPath = leases[i].Path;
+                        if (batch.ConflictPolicy == ConflictPolicy.Overwrite && File.Exists(finalPath))
+                        {
+                            backups[i] = temporary + ".bak";
+                            File.Replace(temporary, finalPath, backups[i]);
+                        }
+                        else File.Move(temporary, finalPath);
+                        published.Add(new(finalPath, bytes));
+                    }
+                }
+                catch (Exception failure)
+                {
+                    var errors = new List<string> { failure is OperationCanceledException ? "Salvataggio annullato." : failure.Message };
+                    // ReplaceFile can leave the old file at the backup path even on failure.
+                    for (int i = Math.Min(published.Count, pending.Count - 1); i >= 0; i--)
+                    {
+                        string path = leases[i].Path;
+                        try
+                        {
+                            if (backups[i] is string backup)
+                            {
+                                if (i == published.Count && !File.Exists(backup)) continue;
+                                File.Move(backup, path, overwrite: true);
+                            }
+                            else if (i < published.Count) File.Delete(path);
+                        }
+                        catch (Exception ex)
+                        {
+                            errors.Add($"Ripristino fallito per {path} (backup: {backups[i] ?? "nessuno"}): {ex.Message}");
+                        }
+                    }
+                    // A partial rollback has no valid positional mapping to the requested formats.
+                    // Report any residual files by path in the error, never as successful outputs.
+                    return new([], string.Join(Environment.NewLine, errors));
+                }
+                foreach (string? backup in backups)
+                {
+                    if (backup == null) continue;
+                    try { File.Delete(backup); }
+                    catch (Exception ex) { Evidence.Log("output.backup.cleanup.failed", ex.Message); }
                 }
 
                 CloseGuards(protectedInputs);

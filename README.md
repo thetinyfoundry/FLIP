@@ -2,7 +2,7 @@
 
 # FLIP
 
-[![Version](https://img.shields.io/badge/version-v1.0.4-FF7A18?style=flat-square)](https://github.com/thetinyfoundry/FLIP/releases/tag/v1.0.4)
+[![Version](https://img.shields.io/badge/version-v1.0.5-FF7A18?style=flat-square)](https://github.com/thetinyfoundry/FLIP/releases/tag/v1.0.5)
 ![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A1C23?style=flat-square)
 [![CI](https://img.shields.io/github/actions/workflow/status/thetinyfoundry/FLIP/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/thetinyfoundry/FLIP/actions/workflows/ci.yml)
 [![Downloads](https://img.shields.io/github/downloads/thetinyfoundry/FLIP/total?style=flat-square&label=downloads&color=FF7A18)](https://github.com/thetinyfoundry/FLIP/releases)
@@ -13,7 +13,7 @@
 
 ![FLIP conversion wheel](docs/assets/wheel.png)
 
-[Demo video](docs/assets/flip-demo.mp4) · [Release notes](https://github.com/thetinyfoundry/FLIP/releases/tag/v1.0.4) · [Changelog](CHANGELOG.md) · [Windows guide](docs/WINDOWS-INSTALL.md) · [Privacy](PRIVACY.md)
+[Demo video](docs/assets/flip-demo.mp4) · [Release notes](https://github.com/thetinyfoundry/FLIP/releases/tag/v1.0.5) · [Changelog](CHANGELOG.md) · [Windows guide](docs/WINDOWS-INSTALL.md) · [Privacy](PRIVACY.md)
 
 ## Install
 
@@ -26,7 +26,7 @@ Signed by Microsoft, with .NET, FFmpeg and Whisper included. Updates from the St
 ### ZIP from GitHub
 
 1. Install the [.NET 10 Windows Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows 10 or 11 x64.
-2. Download [`Flip-1.0.4-win-x64.zip`](https://github.com/thetinyfoundry/FLIP/releases/download/v1.0.4/Flip-1.0.4-win-x64.zip) and extract the entire archive.
+2. Download [`Flip-1.0.5-win-x64.zip`](https://github.com/thetinyfoundry/FLIP/releases/download/v1.0.5/Flip-1.0.5-win-x64.zip) and extract the entire archive.
 3. Close FLIP and run `Installa-FLIP.cmd` from the extracted folder. The installer verifies the package and copies it into `%LOCALAPPDATA%\Programs\Flip`.
 
 **Already using FLIP?** From 0.6.3 update in **Settings → Guide & Shortcuts → Updates**. FLIP contacts GitHub only when you press the button. From earlier versions run `Installa-FLIP.cmd` from the new ZIP. To move to the Store, run `Disinstalla-FLIP.cmd` from the new ZIP first. FLIP Converter imports your settings on its first start and reuses the engines and models you already have. Keep the `%AppData%\FLIP` folder.
@@ -91,4 +91,4 @@ Thanks to [@AlphaGolf-sec](https://github.com/AlphaGolf-sec) for the second-laun
 
 ## License
 
-Starting with v0.6.0, FLIP's original code and assets are licensed under [GNU GPLv3](LICENSE) (`GPL-3.0-only`). Copyright © 2026 The Tiny Foundry / Raffaele Acanfora. [Third-party components](THIRD_PARTY_NOTICES.md) retain their respective licenses.
+Starting with v0.6.0, FLIP's original code and assets are licensed under [GNU GPLv3](LICENSE) (`GPL-3.0-only`). Copyright © 2026 The Tiny Foundry. [Third-party components](THIRD_PARTY_NOTICES.md) retain their respective licenses.

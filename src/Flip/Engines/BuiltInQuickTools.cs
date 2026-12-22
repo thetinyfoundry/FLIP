@@ -1737,14 +1737,14 @@ public sealed class OcrQuickTool : IQuickTool
 
     private static string ExtractPdfText(string path, bool markdown, CancellationToken cancellationToken)
     {
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(path);
+        var pdf = PdfWorker.Read(path, PdfWorker.Operation.AllPages, cancellationToken);
         var text = new StringBuilder();
-        foreach (var page in pdf.GetPages())
+        for (int i = 0; i < pdf.Pages.Length; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            string pageText = UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(page);
+            string pageText = pdf.Pages[i];
             if (string.IsNullOrWhiteSpace(pageText)) continue;
-            if (markdown) text.AppendLine($"## Pagina {page.Number}").AppendLine();
+            if (markdown) text.AppendLine($"## Pagina {i + 1}").AppendLine();
             text.AppendLine(pageText).AppendLine();
         }
         return text.ToString().Trim();
@@ -2106,7 +2106,7 @@ public sealed class PrivacyCleanQuickTool : IQuickTool
                 if (ext == "pdf")
                 {
                     SanitizePdfMetadata(inputPath, outPath, context.CancellationToken);
-                    VerifyPdfClean(outPath);
+                    VerifyPdfClean(outPath, context.CancellationToken);
                 }
                 else if (StripWithoutReencoding(inputPath, ext) is { } stripped)
                 {
@@ -2149,15 +2149,10 @@ public sealed class PrivacyCleanQuickTool : IQuickTool
     /// Rilegge il PDF pulito. Se restano metadati il file viene eliminato e lo strumento lo dice,
     /// invece di consegnare come pulito un documento che non lo è.
     /// </summary>
-    internal static void VerifyPdfClean(string path)
+    internal static void VerifyPdfClean(string path, CancellationToken token)
     {
         var leftovers = PdfMetadataScrub.FindLeftovers(File.ReadAllBytes(path));
-        using (var pdf = UglyToad.PdfPig.PdfDocument.Open(path))
-        {
-            var info = pdf.Information;
-            foreach (var (field, value) in new[] { ("Title", info.Title), ("Author", info.Author), ("Subject", info.Subject), ("Keywords", info.Keywords), ("Creator", info.Creator), ("Producer", info.Producer) })
-                if (!string.IsNullOrWhiteSpace(value)) leftovers.Add(field);
-        }
+        leftovers.AddRange(PdfWorker.Read(path, PdfWorker.Operation.Metadata, token).Fields);
         if (leftovers.Count == 0) return;
         File.Delete(path);
         Evidence.Log("clean_meta", "PDF metadata left: " + string.Join(", ", leftovers));

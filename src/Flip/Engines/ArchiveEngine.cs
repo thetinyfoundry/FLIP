@@ -17,7 +17,7 @@ public sealed class ArchiveEngine : IConversionEngine
 
     private static readonly string[] NativeInputs = ["zip", "tar", "gz", "tgz", "cbz", "epub"];
     private static readonly string[] ExtendedInputs = ["7z", "rar"];
-    private static readonly string[] Outputs = ["zip", "tar", "gz", "tgz"];
+    private static readonly string[] Outputs = ["zip", "tar", "gz", "tgz", "cbz"];
     private static readonly string SystemTar = Path.Combine(Environment.SystemDirectory, "tar.exe");
     private readonly List<ConversionEdge> supportedEdges = [];
 
@@ -28,7 +28,7 @@ public sealed class ArchiveEngine : IConversionEngine
         string[] allOutputs = File.Exists(SystemTar) ? [.. Outputs, "7z"] : Outputs;
         foreach (string source in NativeInputs)
             foreach (string target in allOutputs)
-                if (source != target)
+                if (source != target && !(source == "epub" && target == "cbz"))
                     supportedEdges.Add(new(source, target, Id, 10));
 
         if (File.Exists(SystemTar))
@@ -58,7 +58,7 @@ public sealed class ArchiveEngine : IConversionEngine
 
             string sourceExt = Extension(context.SourceExtension, source);
             string targetExt = Extension(context.TargetExtension, destination);
-            if (!(Outputs.Contains(targetExt) || targetExt is "gz" or "cbz" or "7z"))
+            if (!(Outputs.Contains(targetExt) || targetExt is "7z"))
                 throw new NotSupportedException($"Formato di destinazione non supportato: {targetExt}.");
             if (sourceExt == "epub" && targetExt == "cbz")
                 throw new NotSupportedException("EPUB → CBZ richiede un motore che impagini il libro.");
@@ -383,6 +383,11 @@ public sealed class ArchiveEngine : IConversionEngine
         foreach (string path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         {
             ct.ThrowIfCancellationRequested();
+            string name = Path.GetFileName(path);
+            if (name.Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("Thumbs.db", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals(".DS_Store", StringComparison.OrdinalIgnoreCase))
+                continue;
             SKEncodedImageFormat? expected = Path.GetExtension(path).ToLowerInvariant() switch
             {
                 ".png" => SKEncodedImageFormat.Png,

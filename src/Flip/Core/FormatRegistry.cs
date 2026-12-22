@@ -182,7 +182,7 @@ public static class FormatRegistry
         Reg("epub", "EPUB", "application/epub+zip", FormatCategory.EbookAndComic, FormatGrade.Everyday);
         Reg("mobi", "Mobipocket", "application/x-mobipocket-ebook", FormatCategory.EbookAndComic, FormatGrade.Everyday);
         Reg("azw3", "Kindle Format 8", "application/vnd.amazon.ebook", FormatCategory.EbookAndComic, FormatGrade.Everyday);
-        Reg("cbz", "Comic Book ZIP", "application/vnd.comicbook+zip", FormatCategory.EbookAndComic, FormatGrade.General, SpecialistField.EbookAndPublishing);
+        Reg("cbz", "Comic Book ZIP", "application/vnd.comicbook+zip", FormatCategory.EbookAndComic, FormatGrade.General);
         Reg("cbr", "Comic Book RAR", "application/vnd.comicbook-rar", FormatCategory.EbookAndComic, FormatGrade.General, SpecialistField.EbookAndPublishing);
         Reg("cbt", "Comic Book TAR", "application/x-cbt", FormatCategory.EbookAndComic, FormatGrade.Specialist, SpecialistField.EbookAndPublishing);
         Reg("cb7", "Comic Book 7Z", "application/x-cb7", FormatCategory.EbookAndComic, FormatGrade.Specialist, SpecialistField.EbookAndPublishing);

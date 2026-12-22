@@ -117,26 +117,34 @@ if(Test-Path -LiteralPath $Destination){
         throw 'La cartella di destinazione e'' un collegamento a un''altra cartella.'
     }
     $backup=$Destination+'.backup-'+[Guid]::NewGuid().ToString('N')
-    Copy-Item -LiteralPath $Destination -Destination $backup -Recurse
-    Write-Output ('Backup precedente creato: '+$backup)
 }
 
 try{
-    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
-    Get-ChildItem -LiteralPath $Source | Copy-Item -Destination $Destination -Recurse -Force
+    $staging=$Destination+'.staging-'+[Guid]::NewGuid().ToString('N')
+    New-Item -ItemType Directory -Path $staging -Force | Out-Null
+    Get-ChildItem -LiteralPath $Source | Copy-Item -Destination $staging -Recurse -Force
     foreach($file in Get-ChildItem -LiteralPath $Source -File -Recurse){
         $relative=$file.FullName.Substring($Source.Length).TrimStart('\')
         $srcHash=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
-        $dstHash=(Get-FileHash -LiteralPath (Join-Path $Destination $relative) -Algorithm SHA256).Hash
+        $dstHash=(Get-FileHash -LiteralPath (Join-Path $staging $relative) -Algorithm SHA256).Hash
         if($srcHash -ne $dstHash){throw ('Checksum post-copia non corrispondente: '+$relative)}
     }
+    $oldTools=Join-Path $Destination 'tools'
+    $newTools=Join-Path $staging 'tools'
+    if((Test-Path -LiteralPath $oldTools -PathType Container) -and !(Test-Path -LiteralPath $newTools)){
+        Copy-Item -LiteralPath $oldTools -Destination $newTools -Recurse -Force
+    }
+    if($backup){
+        [IO.Directory]::Move($Destination,$backup)
+        Write-Output ('Backup precedente creato: '+$backup)
+    }
+    [IO.Directory]::Move($staging,$Destination)
 }
 catch{
-    # Copia incompleta: ripristina i file della versione precedente dal backup appena creato
-    if($backup){
-        Write-Host 'Copia non riuscita: ripristino della versione precedente.' -ForegroundColor Yellow
-        Get-ChildItem -LiteralPath $backup | Copy-Item -Destination $Destination -Recurse -Force -ErrorAction Continue
+    if($backup -and (Test-Path -LiteralPath $backup) -and !(Test-Path -LiteralPath $Destination)){
+        [IO.Directory]::Move($backup,$Destination)
     }
+    if($staging -and (Test-Path -LiteralPath $staging)){Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue}
     throw
 }
 

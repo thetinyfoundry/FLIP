@@ -103,7 +103,7 @@ internal static class ConversionEngine
                                 staged.Add(output);
                             }
                             token.ThrowIfCancellationRequested();
-                            foreach (var file in staged) Validate(file, format);
+                            foreach (var file in staged) Validate(file, format, token);
                             var committed = new List<string>();
                             try
                             {
@@ -267,10 +267,10 @@ internal static class ConversionEngine
         }
         document.EndPage(); document.Close(); stream.Flush(true);
     }
-    internal static void Validate(string path, string format)
+    internal static void Validate(string path, string format, CancellationToken token = default)
     {
         if (new FileInfo(path).Length == 0) throw new IOException("Output vuoto.");
-        if (format == "PDF") { using var pdf = UglyToad.PdfPig.PdfDocument.Open(path); if (pdf.NumberOfPages == 0) throw new IOException("PDF senza pagine."); }
+        if (format == "PDF") { if (PdfWorker.Read(path, PdfWorker.Operation.Count, token).Count == 0) throw new IOException("PDF senza pagine."); }
         else if (format is "PNG" or "JPG" or "WEBP" or "BMP" or "TIFF" or "GIF") { using var bitmap = ReadImage(path); if (bitmap.Width == 0) throw new IOException("Output immagine non valido."); }
         else if (format is "DOCX" or "EPUB" or "ODT") { using var zip = System.IO.Compression.ZipFile.OpenRead(path); if (zip.Entries.Count == 0) throw new IOException("Documento vuoto."); }
         else if (format == "JSON") { using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(path)); }

@@ -37,6 +37,7 @@ internal static class RegressionTests
                 ("docx_headings_have_no_markdown_symbols", DocxHeadings),
                 ("settings_unknown_value_keeps_the_rest", SettingsSalvage),
                 ("settings_corrupt_file_is_backed_up", SettingsCorrupt),
+                ("pdf_worker_handles_empty_page_and_recovery", PdfWorkerRecovery),
                 ("merge_pdf_keeps_text_and_page_size", MergePdf),
                 ("clean_pdf_keeps_text_and_drops_author", CleanPdf),
                 ("clean_pdf_drops_page_xmp_annotation_author_and_photo_exif", CleanPdfDeep),
@@ -63,7 +64,13 @@ internal static class RegressionTests
                 ("excel_to_pdf_offered_without_other_programs", ExcelOffered),
                 ("store_imports_settings_without_engine_paths", StoreImport),
                 ("store_keeps_github_models", StoreModels),
-                ("ffmpeg_checksum_formats_parsed", FfmpegChecksum),
+                ("ffmpeg_release_pinned", FfmpegChecksum),
+                ("locked_output_rollback", LockedOutput),
+                ("archive_cbz_target", _ =>
+                {
+                    EngineBootstrap.EnsureInitialized();
+                    return RoutePlanner.GetReachableTargetFormats("zip", new FlipSettings()).Any(f => f.Extension == "cbz");
+                }),
                 ("ffmpeg_offers_only_writable_audio", FfmpegFormats),
                 ("settings_import_keeps_this_pc_paths", ImportKeepsLocalPaths),
                 ("pdfa_without_metadata_drops_author_and_keeps_text", PdfaWithoutMetadata),
@@ -264,6 +271,20 @@ internal static class RegressionTests
         var settings = new FlipSettings { OutputDirectoryMode = OutputDirectoryMode.CustomFolder, CustomOutputDirectory = work };
         var result = tool.ExecuteAsync(new QuickToolContext { InputFilePaths = inputs, Settings = settings }).GetAwaiter().GetResult();
         return result.Success ? result.OutputFilePaths[0] : throw new IOException(result.ErrorMessage);
+    }
+
+    private static bool PdfWorkerRecovery(string work)
+    {
+        string blank = SamplePdf(work, "senza testo.pdf", "", 300, 400);
+        string valid = SamplePdf(work, "caffè.pdf", "AlfaBeta", 300, 400);
+        string broken = Path.Combine(work, "incompleto.pdf");
+        File.WriteAllText(broken, "%PDF-1.7");
+        try { PdfWorker.Read(broken, PdfWorker.Operation.Text); return false; }
+        catch (IOException) { }
+        var empty = PdfWorker.Read(blank, PdfWorker.Operation.Text);
+        return empty.Count == 1 && string.IsNullOrWhiteSpace(empty.Pages.Single()) &&
+            PdfWorker.Read(valid, PdfWorker.Operation.Page, page: 1).Pages.Single().Contains("AlfaBeta") &&
+            PdfWorker.Read(valid, PdfWorker.Operation.Metadata).Fields.Contains("Author");
     }
 
     private static bool MergePdf(string work)
@@ -992,12 +1013,32 @@ internal static class RegressionTests
         return converted && !File.Exists(Path.Combine(output, "link.jpg"));
     }
 
-    private static bool FfmpegChecksum(string work)
+    private static bool FfmpegChecksum(string work) =>
+        !EngineInstaller.FfmpegUrl.Contains("latest", StringComparison.OrdinalIgnoreCase) &&
+        System.Convert.FromHexString(EngineInstaller.FfmpegSha256).Length == 32;
+
+    private static bool LockedOutput(string work)
     {
-        string hash = new('a', 64);
-        return EngineInstaller.ParseFfmpegChecksum(hash + "\n", "x.zip") == hash &&
-            EngineInstaller.ParseFfmpegChecksum($"{new string('b', 64)}  altro.zip\n{hash}  x.zip\n", "x.zip") == hash &&
-            EngineInstaller.ParseFfmpegChecksum("<html>", "x.zip") == null;
+        string source = Path.Combine(work, "source.txt");
+        string first = Path.Combine(work, "first.png");
+        string second = Path.Combine(work, "second.jpg");
+        File.WriteAllText(source, "source");
+        File.WriteAllText(second, "locked");
+        var batch = new OutputPathAllocator.Batch([source], new FlipSettings {
+            ConflictPolicy = ConflictPolicy.Overwrite, OutputDirectoryMode = OutputDirectoryMode.CustomFolder,
+            CustomOutputDirectory = work, ReplaceOriginalToRecycleBin = true });
+        foreach (bool existing in new[] { false, true })
+        {
+            if (existing) File.WriteAllText(first, "old");
+            using var job = batch.CreateJob(source);
+            File.WriteAllText(job.Stage("a"), "new");
+            File.WriteAllText(job.Stage("b"), "new");
+            using var guard = File.Open(second, FileMode.Open, FileAccess.Read, FileShare.None);
+            var result = job.CommitOutputAndApplyRules([new(job.Stage("a"), "first.png"), new(job.Stage("b"), "second.jpg")], default);
+            if (result.Error == null || result.Outputs.Count != 0 || !File.Exists(source) ||
+                (existing ? File.ReadAllText(first) != "old" : File.Exists(first))) return false;
+        }
+        return File.ReadAllText(second) == "locked" && !Directory.EnumerateFiles(work, ".flip-publish-*").Any();
     }
 
     private static bool FfmpegFormats(string work)

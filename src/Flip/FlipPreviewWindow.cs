@@ -368,13 +368,12 @@ internal static class FlipPreviewService
                     PDFtoImage.Conversion.SavePng(pdfPng, pdfStream, page: 0, options: new(Dpi: 150));
 #pragma warning restore CA1416
                 }
-                int pages = 1;
+                int pages = 0;
                 try
                 {
-                    using var doc = UglyToad.PdfPig.PdfDocument.Open(source);
-                    pages = doc.NumberOfPages;
+                    pages = PdfWorker.Read(source, PdfWorker.Operation.Count, token).Count;
                 }
-                catch { }
+                catch (Exception) when (!token.IsCancellationRequested) { }
                 if (File.Exists(pdfPng) && new FileInfo(pdfPng).Length > 0)
                 {
                     return new FlipPreviewSession
@@ -385,7 +384,7 @@ internal static class FlipPreviewService
                         PreviewDirectory = directory,
                         PrimaryPath = pdfPng,
                         PdfPageNumber = 1,
-                        Metadata = Loc.F(
+                        Metadata = pages == 0 ? $"PDF   ·   {sizeStr}" : Loc.F(
                             "PDF   ·   {0} {1}   ·   {2}",
                             "PDF   ·   {0} {1}   ·   {2}",
                             pages,
@@ -396,7 +395,7 @@ internal static class FlipPreviewService
                     };
                 }
             }
-            catch { }
+            catch (Exception) when (!token.IsCancellationRequested) { }
         }
 
         // B) SVG / DXF / ICO: renderizza in PNG + palette colori
@@ -1978,8 +1977,7 @@ internal sealed class FlipPreviewWindow : Window
         {
             var text = await Task.Run(() =>
             {
-                using var pdf = UglyToad.PdfPig.PdfDocument.Open(session.SourcePath);
-                return UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(pdf.GetPage(page));
+                return PdfWorker.Read(session.SourcePath, PdfWorker.Operation.Page, page: page).Pages[0];
             });
             if (cleaned) return;
             if (string.IsNullOrWhiteSpace(text)) SetStatus(Loc.T("Nessun testo selezionabile in questa pagina", "No selectable text on this page"), TextMuted);

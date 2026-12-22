@@ -13,10 +13,10 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <AssemblyName>Flip</AssemblyName>
     <ApplicationIcon>Flip.ico</ApplicationIcon>
-    <Version>1.0.4</Version>
+    <Version>1.0.5</Version>
     <Product>FLIP</Product>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
-    <Copyright>Copyright (C) 2026 The Tiny Foundry / Raffaele Acanfora</Copyright>
+    <Copyright>Copyright (C) 2026 The Tiny Foundry</Copyright>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/_/src/Flip</PathMap>
   </PropertyGroup>
@@ -32,4 +32,10 @@
   <ItemGroup>
     <Content Include="Flip.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="RemoveOnnxImportLibraries" AfterTargets="Build;Publish">
+    <ItemGroup>
+      <OnnxImportLibraries Include="$(OutputPath)**\onnxruntime*.lib;$(PublishDir)**\onnxruntime*.lib" />
+    </ItemGroup>
+    <Delete Files="@(OnnxImportLibraries)" />
+  </Target>
 </Project>

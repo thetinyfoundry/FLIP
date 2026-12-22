@@ -13,6 +13,9 @@ internal static class DocumentTools
         var local = Path.Combine(AppContext.BaseDirectory, "tools", "pandoc.exe");
         if (File.Exists(local)) return local;
 
+        string managed = Path.Combine(SettingsStore.DataDirectory, "Engines", "pandoc", "pandoc.exe");
+        if (File.Exists(managed)) return managed;
+
         string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrWhiteSpace(localAppData))
         {
@@ -71,10 +74,9 @@ internal static class DocumentTools
         string ext = Path.GetExtension(source).ToLowerInvariant(), input = source;
         if (ext == ".pdf")
         {
-            using var pdf = UglyToad.PdfPig.PdfDocument.Open(source);
-            if (pdf.NumberOfPages > 200) throw new IOException("PDF oltre il limite di 200 pagine.");
+            var pdf = PdfWorker.Read(source, PdfWorker.Operation.Text, token);
             var text = new StringBuilder();
-            foreach (var page in pdf.GetPages()) { token.ThrowIfCancellationRequested(); text.AppendLine(UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(page)); text.AppendLine(); }
+            foreach (string page in pdf.Pages) text.AppendLine(page).AppendLine();
             if (string.IsNullOrWhiteSpace(text.ToString())) throw new IOException("Il PDF non contiene testo estraibile. Per le scansioni serve OCR; usa PNG/JPG.");
             if (target == "TXT") { File.WriteAllText(staged, text.ToString(), new UTF8Encoding(false)); return; }
             input = Path.Combine(job, "extracted.html"); File.WriteAllText(input, HtmlText(text.ToString()), new UTF8Encoding(false)); ext = ".html";

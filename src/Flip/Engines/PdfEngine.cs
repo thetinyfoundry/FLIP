@@ -100,7 +100,7 @@ public sealed class PdfEngine : IConversionEngine
                     try
                     {
                         PdfPages.Combine([File.ReadAllBytes(srcPath)], cleanPdf, withoutMetadata: true, context.CancellationToken);
-                        ConvertToPdfA2b(cleanPdf, dstPath, stripMetadata);
+                        ConvertToPdfA2b(cleanPdf, dstPath, stripMetadata, context.CancellationToken);
                     }
                     finally
                     {
@@ -110,7 +110,7 @@ public sealed class PdfEngine : IConversionEngine
                 }
                 else if (srcExt == "pdf")
                 {
-                    ConvertToPdfA2b(srcPath, dstPath, stripMetadata);
+                    ConvertToPdfA2b(srcPath, dstPath, stripMetadata, context.CancellationToken);
                 }
                 else if (ImageToPdfFormats.Contains(srcExt))
                 {
@@ -118,7 +118,7 @@ public sealed class PdfEngine : IConversionEngine
                     try
                     {
                         ImageToPdf(srcPath, tempPdf, stripMetadata);
-                        ConvertToPdfA2b(tempPdf, dstPath, stripMetadata);
+                        ConvertToPdfA2b(tempPdf, dstPath, stripMetadata, context.CancellationToken);
                     }
                     finally
                     {
@@ -131,7 +131,7 @@ public sealed class PdfEngine : IConversionEngine
                     try
                     {
                         TextToPdf(srcPath, tempPdf, srcExt, stripMetadata, context.CancellationToken);
-                        ConvertToPdfA2b(tempPdf, dstPath, stripMetadata);
+                        ConvertToPdfA2b(tempPdf, dstPath, stripMetadata, context.CancellationToken);
                     }
                     finally
                     {
@@ -241,22 +241,9 @@ public sealed class PdfEngine : IConversionEngine
 
     private static void ExtractPdfText(string pdfPath, string outputPath, string textFormat, ConversionContext ctx)
     {
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(pdfPath);
-        if (pdf.NumberOfPages == 0) throw new IOException("PDF senza pagine.");
-        if (pdf.NumberOfPages > 200) throw new IOException("PDF oltre il limite di 200 pagine.");
-
-        var sb = new StringBuilder();
-        int pageNum = 0;
-        foreach (var page in pdf.GetPages())
-        {
-            ctx.CancellationToken.ThrowIfCancellationRequested();
-            pageNum++;
-            string text = UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(page);
-            sb.AppendLine(text);
-            sb.AppendLine();
-        }
-
-        string fullText = sb.ToString().TrimEnd();
+        var pdf = PdfWorker.Read(pdfPath, PdfWorker.Operation.Text, ctx.CancellationToken);
+        if (pdf.Count == 0) throw new IOException("PDF senza pagine.");
+        string fullText = string.Join(Environment.NewLine + Environment.NewLine, pdf.Pages).TrimEnd();
         if (string.IsNullOrWhiteSpace(fullText))
             throw new IOException("Il PDF non contiene testo estraibile. Per scansioni usa prima PNG/JPG.");
 
@@ -274,18 +261,18 @@ public sealed class PdfEngine : IConversionEngine
             "txt" => fullText,
             "md" => fullText,
             "html" => $"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{System.Net.WebUtility.HtmlEncode(Path.GetFileNameWithoutExtension(pdfPath))}</title></head><body><pre>{System.Net.WebUtility.HtmlEncode(fullText)}</pre></body></html>",
-            "json" => SerializePdfTextToJson(pdf, fullText),
+            "json" => SerializePdfTextToJson(pdf.Count, fullText),
             _ => fullText
         };
 
         File.WriteAllText(outputPath, output, utf8);
     }
 
-    private static string SerializePdfTextToJson(UglyToad.PdfPig.PdfDocument pdf, string fullText)
+    private static string SerializePdfTextToJson(int pageCount, string fullText)
     {
         var sb = new StringBuilder();
         sb.AppendLine("{");
-        sb.AppendLine($"  \"pageCount\": {pdf.NumberOfPages},");
+        sb.AppendLine($"  \"pageCount\": {pageCount},");
         sb.AppendLine($"  \"text\": {System.Text.Json.JsonSerializer.Serialize(fullText, TextFiles.ReadableJsonLine)}");
         sb.AppendLine("}");
         return sb.ToString();
@@ -1255,18 +1242,17 @@ public sealed class PdfEngine : IConversionEngine
 
     internal static byte[] GetSrgbIccProfileBytes() => (byte[])CachedSrgbIccProfile.Clone();
 
-    internal static void ConvertToPdfA2b(string srcPdfPath, string dstPdfPath, bool stripMetadata = false)
+    internal static void ConvertToPdfA2b(string srcPdfPath, string dstPdfPath, bool stripMetadata = false, CancellationToken token = default)
     {
-        byte[] srcBytes = File.ReadAllBytes(srcPdfPath);
-        if (srcBytes.Length < 32 || !srcBytes.AsSpan(0, 5).SequenceEqual("%PDF-"u8))
-            throw new IOException("Il file sorgente non è un documento PDF valido.");
-
+        byte[] srcBytes;
         int pageCount;
-        using (var checkDoc = UglyToad.PdfPig.PdfDocument.Open(srcBytes))
+        using (File.OpenRead(srcPdfPath))
         {
-            pageCount = checkDoc.NumberOfPages;
-            if (pageCount <= 0)
-                throw new IOException("Il documento PDF non contiene pagine.");
+            srcBytes = File.ReadAllBytes(srcPdfPath);
+            if (srcBytes.Length < 32 || !srcBytes.AsSpan(0, 5).SequenceEqual("%PDF-"u8))
+                throw new IOException("Il file sorgente non è un documento PDF valido.");
+            pageCount = PdfWorker.Read(srcPdfPath, PdfWorker.Operation.Count, token).Count;
+            if (pageCount <= 0) throw new IOException("Il documento PDF non contiene pagine.");
         }
 
         string initialLatin1 = Encoding.Latin1.GetString(srcBytes);
@@ -1278,7 +1264,7 @@ public sealed class PdfEngine : IConversionEngine
             try
             {
                 RebuildAsClassicPdf(srcBytes, normalizedTmp);
-                ConvertToPdfA2b(normalizedTmp, dstPdfPath, stripMetadata);
+                ConvertToPdfA2b(normalizedTmp, dstPdfPath, stripMetadata, token);
                 return;
             }
             finally

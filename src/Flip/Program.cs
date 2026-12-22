@@ -48,6 +48,7 @@ internal static class Program
         {
             // Windows non deve cercare i programmi nella cartella di lavoro: aprendo FLIP da Esplora file può essere Download.
             Environment.SetEnvironmentVariable("NoDefaultCurrentDirectoryInExePath", "1");
+            if (args.Length > 0 && args[0] == PdfWorker.Switch) return PdfWorker.Run(args);
             int evidence = Array.IndexOf(args, "--evidence"); if (evidence >= 0) Evidence.DirectoryPath = Path.GetFullPath(OptionValue(args, "--evidence"));
             Evidence.Enabled = evidence >= 0 || args.Contains("--test-input") || args.Contains("--test-conversions");
             if (evidence >= 0 || args.Contains("--preview-wheel") || args.Contains("--preview-hub") || args.Contains("--export-sound")) Directory.CreateDirectory(Evidence.DirectoryPath);
@@ -98,7 +99,22 @@ internal static class Program
             {
                 int f = Array.IndexOf(args, "--convert"), p = Array.IndexOf(args, "--files");
                 if (p < 0 || f < 0 || f + 1 >= args.Length || p + 1 >= args.Length || args[f + 1].StartsWith("--", StringComparison.Ordinal)) throw new ArgumentException("--convert PNG,PDF --files file1 file2");
-                var results = ConversionEngine.Convert(FileArguments(args).Select(Path.GetFullPath).ToArray(), args[f + 1].Split(','), CancellationToken.None).GetAwaiter().GetResult();
+                var files = FileArguments(args).Select(Path.GetFullPath).ToArray();
+                var formats = args[f + 1].Split(',', StringSplitOptions.TrimEntries);
+                List<ConversionResult> results;
+                if (formats.Length > 1 || formats[0].TrimStart('.').Equals("cbz", StringComparison.OrdinalIgnoreCase))
+                {
+                    EngineBootstrap.EnsureInitialized();
+                    // CLI conversions must never inherit destructive output preferences.
+                    var snapshot = SettingsStore.Current.CreateSnapshot().CreateMutableCopy();
+                    snapshot.ConflictPolicy = ConflictPolicy.AutoNumber;
+                    snapshot.ReplaceOriginalToRecycleBin = false;
+                    snapshot.OutputDirectoryMode = OutputDirectoryMode.SameAsSource;
+                    var batch = RoutePlanner.ExecuteBatchAsync(files, formats, snapshot).GetAwaiter().GetResult();
+                    results = batch.Select(item => new ConversionResult(item.SourcePath, item.TargetExtension.ToUpperInvariant(),
+                        item.Result.OutputFilePaths.ToArray(), item.Result.Success ? null : item.Result.ErrorMessage ?? "Conversione non riuscita.")).ToList();
+                }
+                else results = ConversionEngine.Convert(files, formats, CancellationToken.None).GetAwaiter().GetResult();
                 string json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true }); Console.WriteLine(json);
                 int report = Array.IndexOf(args, "--report"); if (report >= 0) File.WriteAllText(OptionValue(args, "--report"), json);
                 return results.Any(r => r.Error != null) ? 1 : 0;

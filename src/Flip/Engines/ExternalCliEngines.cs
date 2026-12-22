@@ -2691,10 +2691,8 @@ public static class EngineInstaller
     private const string PandocFallbackUrl = "https://github.com/jgm/pandoc/releases/download/3.12.1/pandoc-3.12.1-windows-x86_64.zip";
     private const string PandocFallbackSha256 = "6ef431cb20b2c24a0371fc19200dc49d452be54b1b5c9239f3462841ef53e587";
 
-    private const string FfmpegGyanUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
-    private const string FfmpegBtbnUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
-
-    private const string FfmpegBtbnChecksumsUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/checksums.sha256";
+    internal const string FfmpegUrl = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip";
+    internal const string FfmpegSha256 = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd";
 
     private static readonly Dictionary<string, string> WinGetPackages = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -2851,39 +2849,36 @@ public static class EngineInstaller
         Directory.CreateDirectory(installDir);
         string zipPath = Path.Combine(installDir, "ffmpeg-essentials.zip.download");
 
-        Exception? downloadError = null;
-        foreach (string url in new[] { FfmpegGyanUrl, FfmpegBtbnUrl })
+        Exception downloadError;
+        const string url = FfmpegUrl;
+        cancellationToken.ThrowIfCancellationRequested();
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                progress?.Report(new(0.05, Loc.F("Download FFmpeg portatile ({0})…", "Downloading portable FFmpeg ({0})…", new Uri(url).Host)));
-                string checksum = await ResolveFfmpegChecksumAsync(url, cancellationToken).ConfigureAwait(false);
-                await WhisperModuleInstaller.DownloadAsync(
-                    url,
-                    zipPath,
-                    checksum,
-                    (done, total) => progress?.Report(new(
-                        0.06 + 0.80 * WhisperModuleInstaller.Fraction(done, total),
-                        Loc.F("Download FFmpeg… {0}", "Downloading FFmpeg… {0}", WhisperModuleInstaller.FormatMb(done, total)))),
-                    cancellationToken).ConfigureAwait(false);
+            progress?.Report(new(0.05, Loc.F("Download FFmpeg portatile ({0})…", "Downloading portable FFmpeg ({0})…", new Uri(url).Host)));
+            await WhisperModuleInstaller.DownloadAsync(
+                url,
+                zipPath,
+                FfmpegSha256,
+                (done, total) => progress?.Report(new(
+                    0.06 + 0.80 * WhisperModuleInstaller.Fraction(done, total),
+                    Loc.F("Download FFmpeg… {0}", "Downloading FFmpeg… {0}", WhisperModuleInstaller.FormatMb(done, total)))),
+                cancellationToken).ConfigureAwait(false);
 
-                progress?.Report(new(0.90, Loc.T("Estrazione ffmpeg.exe + ffprobe.exe…", "Extracting ffmpeg.exe + ffprobe.exe…")));
-                string exePath = ExtractBinariesFlat(zipPath, installDir, "ffmpeg.exe", "ffprobe.exe");
-                SettingsStore.Current.Update(s => s.CustomEnginePaths["ffmpeg"] = exePath);
-                MediaTools.Refresh();
-                progress?.Report(new(1.0, Loc.T("● PRONTO", "● READY")));
-                return exePath;
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                downloadError = ex;
-                WhisperModuleInstaller.TryDelete(zipPath);
-            }
+            progress?.Report(new(0.90, Loc.T("Estrazione ffmpeg.exe + ffprobe.exe…", "Extracting ffmpeg.exe + ffprobe.exe…")));
+            string exePath = ExtractBinariesFlat(zipPath, installDir, "ffmpeg.exe", "ffprobe.exe");
+            SettingsStore.Current.Update(s => s.CustomEnginePaths["ffmpeg"] = exePath);
+            MediaTools.Refresh();
+            progress?.Report(new(1.0, Loc.T("● PRONTO", "● READY")));
+            return exePath;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            downloadError = ex;
+            WhisperModuleInstaller.TryDelete(zipPath);
         }
 
         // Fallback automatico tramite WinGet (Gyan.FFmpeg)
@@ -2896,24 +2891,6 @@ public static class EngineInstaller
         {
             throw new IOException(Loc.F("Installazione FFmpeg non riuscita: {0}", "FFmpeg installation failed: {0}", downloadError?.Message ?? wingetEx.Message), wingetEx);
         }
-    }
-
-    /// <summary>Impronta pubblicata accanto al pacchetto: senza, il download non viene usato.</summary>
-    private static async Task<string> ResolveFfmpegChecksumAsync(string url, CancellationToken cancellationToken)
-    {
-        string checksumUrl = url == FfmpegBtbnUrl ? FfmpegBtbnChecksumsUrl : url + ".sha256";
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        string text = await WhisperModuleInstaller.Http.Value.GetStringAsync(checksumUrl, timeout.Token).ConfigureAwait(false);
-        return ParseFfmpegChecksum(text, url[(url.LastIndexOf('/') + 1)..])
-            ?? throw new IOException(Loc.T("Impronta SHA-256 di FFmpeg non disponibile: download annullato.", "FFmpeg SHA-256 checksum unavailable: download cancelled."));
-    }
-
-    internal static string? ParseFfmpegChecksum(string text, string fileName)
-    {
-        string single = text.Trim();
-        if (Regex.IsMatch(single, @"\A[0-9a-fA-F]{64}\z")) return single;
-        return UpdateInstaller.ParseChecksumFile(text, fileName);
     }
 
     private static async Task<string> InstallViaWinGetAsync(

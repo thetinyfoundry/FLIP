@@ -4,6 +4,17 @@ Notable changes to **FLIP**. Versions before 1.0.0 were distributed only on GitH
 
 ---
 
+## [1.0.5] - 2026-12-22
+
+- ZIP archives containing images can now be converted to CBZ from the wheel and the command line (#12).
+- The Windows installer replaces obsolete files while preserving local tools and a backup of the previous installation (#13).
+- Windows packages omit unused ONNX import libraries (#14).
+- PdfPig runs in a separate process. If the reader stops, FLIP can continue with the next document (#15).
+- Direct FFmpeg downloads use a fixed release and a SHA-256 digest embedded in FLIP (#16).
+- If saving multiple outputs fails, FLIP attempts to restore overwritten files and remove newly created outputs. It reports any files it cannot restore (#17).
+
+Thanks for the detailed reports and reproducible test cases in issues #12 through #17.
+
 ## [1.0.4] - 2026-12-08
 
 ### Changed
